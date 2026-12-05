@@ -1,0 +1,20 @@
+{
+  "name": "whiteboard-animator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Script-driven whiteboard explainer videos: write a JSON script, preview in the browser, export a 1080p or 4K MP4.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs 8080",
+    "render": "node tools/render.mjs",
+    "render:demo": "node tools/render.mjs scripts/demo-sales-pitch.json",
+    "render:template": "node tools/render.mjs scripts/template-product-explainer.json",
+    "stills:demo": "node tools/render.mjs scripts/demo-sales-pitch.json --stills 6,20,33,48,58,66"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

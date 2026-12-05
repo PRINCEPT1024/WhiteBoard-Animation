@@ -1,0 +1,52 @@
+{
+  "title": "Product explainer template",
+  "fps": 30,
+  "captions": true,
+  "watermark": "Preview",
+  "theme": { "ink": "#1f2937", "accent": "#0f766e", "accent2": "#f97316", "font": "Kalam", "hand": "hand" },
+  "scenes": [
+    {
+      "caption": "Meet Brightpath: project planning your whole team will actually use.",
+      "elements": [
+        { "type": "icon", "icon": "building", "x": 960, "y": 330, "size": 300 },
+        { "type": "text", "text": "Meet Brightpath", "x": 960, "y": 540, "size": 140, "bold": true, "highlight": "Brightpath" },
+        { "type": "text", "text": "Project planning your team will actually use.", "x": 960, "y": 760, "size": 64, "color": "accent" }
+      ]
+    },
+    {
+      "transition": "pan-right",
+      "caption": "Today, plans live in scattered spreadsheets, chats and inboxes.",
+      "elements": [
+        { "type": "text", "text": "The problem", "x": 960, "y": 90, "size": 110, "bold": true, "underline": true },
+        { "type": "icon", "icon": "document", "x": 450, "y": 520, "size": 240 },
+        { "type": "icon", "icon": "chat", "x": 960, "y": 520, "size": 240 },
+        { "type": "icon", "icon": "question", "x": 1470, "y": 520, "size": 240 },
+        { "type": "text", "text": "Who owns what?  When is it due?", "x": 960, "y": 760, "size": 72 }
+      ]
+    },
+    {
+      "transition": "pan-down",
+      "caption": "Brightpath puts every task, owner and deadline on one simple board.",
+      "elements": [
+        { "type": "text", "text": "One board for everything", "x": 960, "y": 90, "size": 104, "bold": true },
+        { "type": "icon", "icon": "laptop", "x": 960, "y": 520, "size": 420 },
+        { "type": "arrow", "from": [420, 400], "to": [700, 480], "bend": 0.2 },
+        { "type": "text", "text": "tasks", "x": 320, "y": 320, "size": 64, "color": "accent" },
+        { "type": "arrow", "from": [1500, 400], "to": [1220, 480], "bend": -0.2 },
+        { "type": "text", "text": "deadlines", "x": 1600, "y": 320, "size": 64, "color": "accent" },
+        { "type": "arrow", "from": [960, 900], "to": [960, 760], "bend": 0 },
+        { "type": "text", "text": "owners", "x": 960, "y": 900, "size": 64, "color": "accent" }
+      ]
+    },
+    {
+      "transition": "zoom",
+      "hold": 3,
+      "caption": "Start free today at brightpath.example.",
+      "elements": [
+        { "type": "icon", "icon": "rocket", "x": 960, "y": 300, "size": 300 },
+        { "type": "text", "text": "Start free today", "x": 960, "y": 480, "size": 130, "bold": true, "circle": "free" },
+        { "type": "text", "text": "brightpath.example", "x": 960, "y": 720, "size": 80, "color": "accent" }
+      ]
+    }
+  ]
+}

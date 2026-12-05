@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whiteboard Animator</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="player">
+    <div class="frame"><div id="stage"></div></div>
+    <div class="controls">
+      <button id="play">Play</button>
+      <button id="restart" title="Restart">⟲</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
+      <span class="time" id="time">0:00 / 0:00</span>
+      <select id="script-select" title="Script"></select>
+      <button id="fullscreen" title="Fullscreen">⛶</button>
+    </div>
+  </div>
+  <script type="module" src="src/player.js"></script>
+</body>
+</html>

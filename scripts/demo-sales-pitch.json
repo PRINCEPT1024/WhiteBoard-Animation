@@ -1,0 +1,470 @@
+{
+  "title": "Whiteboard videos that sell (demo)",
+  "fps": 30,
+  "captions": true,
+  "theme": {
+    "ink": "#1d2433",
+    "accent": "#2563eb",
+    "accent2": "#f59e0b",
+    "font": "Kalam",
+    "hand": "hand"
+  },
+  "scenes": [
+    {
+      "caption": "Your customers are busy. Every message competes for a few seconds of attention.",
+      "elements": [
+        {
+          "type": "text",
+          "text": "Your customers are busy.",
+          "x": 960,
+          "y": 120,
+          "size": 120,
+          "bold": true,
+          "underline": "busy."
+        },
+        {
+          "type": "icon",
+          "icon": "person",
+          "x": 520,
+          "y": 620,
+          "size": 280
+        },
+        {
+          "type": "icon",
+          "icon": "clock",
+          "x": 960,
+          "y": 620,
+          "size": 280
+        },
+        {
+          "type": "icon",
+          "icon": "phone",
+          "x": 1400,
+          "y": 620,
+          "size": 280
+        },
+        {
+          "type": "text",
+          "text": "meetings",
+          "x": 520,
+          "y": 790,
+          "size": 58,
+          "color": "accent"
+        },
+        {
+          "type": "text",
+          "text": "deadlines",
+          "x": 960,
+          "y": 790,
+          "size": 58,
+          "color": "accent"
+        },
+        {
+          "type": "text",
+          "text": "notifications",
+          "x": 1400,
+          "y": 790,
+          "size": 58,
+          "color": "accent"
+        }
+      ]
+    },
+    {
+      "transition": "pan-right",
+      "caption": "Long, dense pitches get skipped: too much text, too much jargon, not enough story.",
+      "elements": [
+        {
+          "type": "text",
+          "text": "Long pitches get skipped.",
+          "x": 960,
+          "y": 110,
+          "size": 110,
+          "bold": true
+        },
+        {
+          "type": "icon",
+          "icon": "document",
+          "x": 540,
+          "y": 600,
+          "size": 420
+        },
+        {
+          "type": "icon",
+          "icon": "cross",
+          "x": 720,
+          "y": 760,
+          "size": 170
+        },
+        {
+          "type": "icon",
+          "icon": "cross",
+          "x": 1050,
+          "y": 450,
+          "size": 80,
+          "noFill": true,
+          "color": "bad"
+        },
+        {
+          "type": "text",
+          "text": "Too much text",
+          "x": 1120,
+          "y": 405,
+          "size": 70,
+          "align": "left"
+        },
+        {
+          "type": "icon",
+          "icon": "cross",
+          "x": 1050,
+          "y": 600,
+          "size": 80,
+          "noFill": true,
+          "color": "bad"
+        },
+        {
+          "type": "text",
+          "text": "Too much jargon",
+          "x": 1120,
+          "y": 555,
+          "size": 70,
+          "align": "left"
+        },
+        {
+          "type": "icon",
+          "icon": "cross",
+          "x": 1050,
+          "y": 750,
+          "size": 80,
+          "noFill": true,
+          "color": "bad"
+        },
+        {
+          "type": "text",
+          "text": "Not enough story",
+          "x": 1120,
+          "y": 705,
+          "size": 70,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "transition": "pan-down",
+      "caption": "A whiteboard story turns one idea into something your audience actually watches.",
+      "elements": [
+        {
+          "type": "text",
+          "text": "A whiteboard story gets watched.",
+          "x": 960,
+          "y": 110,
+          "size": 104,
+          "bold": true,
+          "highlight": "watched."
+        },
+        {
+          "type": "icon",
+          "icon": "lightbulb",
+          "x": 470,
+          "y": 560,
+          "size": 360
+        },
+        {
+          "type": "arrow",
+          "from": [
+            740,
+            560
+          ],
+          "to": [
+            1180,
+            560
+          ],
+          "bend": -0.25,
+          "strokeWidth": 7
+        },
+        {
+          "type": "icon",
+          "icon": "team",
+          "x": 1450,
+          "y": 560,
+          "size": 380
+        },
+        {
+          "type": "text",
+          "text": "Simple.  Visual.  Memorable.",
+          "x": 960,
+          "y": 820,
+          "size": 84,
+          "color": "accent",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "transition": "pan-right",
+      "caption": "It works because it makes your message clear, builds trust, and moves people to act.",
+      "elements": [
+        {
+          "type": "text",
+          "text": "Why it works",
+          "x": 960,
+          "y": 100,
+          "size": 120,
+          "bold": true,
+          "underline": {
+            "word": true,
+            "double": true
+          }
+        },
+        {
+          "type": "icon",
+          "icon": "target",
+          "x": 420,
+          "y": 560,
+          "size": 300
+        },
+        {
+          "type": "text",
+          "text": "Clear message",
+          "x": 420,
+          "y": 760,
+          "size": 66
+        },
+        {
+          "type": "icon",
+          "icon": "shield",
+          "x": 960,
+          "y": 560,
+          "size": 300
+        },
+        {
+          "type": "text",
+          "text": "Builds trust",
+          "x": 960,
+          "y": 760,
+          "size": 66
+        },
+        {
+          "type": "icon",
+          "icon": "chart-up",
+          "x": 1500,
+          "y": 560,
+          "size": 300
+        },
+        {
+          "type": "text",
+          "text": "Drives action",
+          "x": 1500,
+          "y": 760,
+          "size": 66
+        }
+      ]
+    },
+    {
+      "transition": "zoom",
+      "caption": "Clarity turns viewers into customers.",
+      "elements": [
+        {
+          "type": "barchart",
+          "x": 200,
+          "y": 260,
+          "w": 760,
+          "h": 540,
+          "values": [
+            2,
+            3,
+            5,
+            8
+          ],
+          "labels": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "colors": [
+            "accent"
+          ],
+          "trend": true,
+          "trendColor": "accent2"
+        },
+        {
+          "type": "text",
+          "text": "Clarity turns\nviewers into\ncustomers.",
+          "x": 1100,
+          "y": 300,
+          "size": 100,
+          "align": "left",
+          "bold": true,
+          "circle": "customers."
+        }
+      ]
+    },
+    {
+      "transition": "pan-down",
+      "caption": "Our process is simple: script, sketch, voice-over, launch.",
+      "elements": [
+        {
+          "type": "text",
+          "text": "How we work",
+          "x": 960,
+          "y": 100,
+          "size": 116,
+          "bold": true
+        },
+        {
+          "type": "icon",
+          "icon": "document",
+          "x": 300,
+          "y": 520,
+          "size": 210
+        },
+        {
+          "type": "text",
+          "text": "Script",
+          "x": 300,
+          "y": 680,
+          "size": 64,
+          "color": "accent"
+        },
+        {
+          "type": "arrow",
+          "from": [
+            440,
+            520
+          ],
+          "to": [
+            600,
+            520
+          ],
+          "bend": 0
+        },
+        {
+          "type": "icon",
+          "icon": "lightbulb",
+          "x": 740,
+          "y": 520,
+          "size": 210
+        },
+        {
+          "type": "text",
+          "text": "Sketch",
+          "x": 740,
+          "y": 680,
+          "size": 64,
+          "color": "accent"
+        },
+        {
+          "type": "arrow",
+          "from": [
+            880,
+            520
+          ],
+          "to": [
+            1040,
+            520
+          ],
+          "bend": 0
+        },
+        {
+          "type": "icon",
+          "icon": "megaphone",
+          "x": 1180,
+          "y": 520,
+          "size": 210
+        },
+        {
+          "type": "text",
+          "text": "Voice-over",
+          "x": 1180,
+          "y": 680,
+          "size": 64,
+          "color": "accent"
+        },
+        {
+          "type": "arrow",
+          "from": [
+            1320,
+            520
+          ],
+          "to": [
+            1480,
+            520
+          ],
+          "bend": 0
+        },
+        {
+          "type": "icon",
+          "icon": "rocket",
+          "x": 1620,
+          "y": 520,
+          "size": 210
+        },
+        {
+          "type": "text",
+          "text": "Launch",
+          "x": 1620,
+          "y": 680,
+          "size": 64,
+          "color": "accent"
+        },
+        {
+          "type": "box",
+          "x": 160,
+          "y": 820,
+          "w": 1600,
+          "h": 120,
+          "fill": "accent2",
+          "fillOpacity": 0.22,
+          "color": "accent2"
+        },
+        {
+          "type": "text",
+          "text": "Ready in days, not months.",
+          "x": 960,
+          "y": 832,
+          "size": 70
+        }
+      ]
+    },
+    {
+      "transition": "pan-right",
+      "hold": 3,
+      "caption": "Let's tell your story. Get in touch today.",
+      "elements": [
+        {
+          "type": "icon",
+          "icon": "handshake",
+          "x": 960,
+          "y": 300,
+          "size": 300
+        },
+        {
+          "type": "text",
+          "text": "Let's tell your story.",
+          "x": 960,
+          "y": 470,
+          "size": 130,
+          "bold": true
+        },
+        {
+          "type": "box",
+          "x": 560,
+          "y": 700,
+          "w": 800,
+          "h": 140,
+          "fill": "accent",
+          "fillOpacity": 0.12,
+          "color": "accent"
+        },
+        {
+          "type": "text",
+          "text": "hello@yourstudio.com",
+          "x": 960,
+          "y": 712,
+          "size": 80,
+          "color": "accent"
+        }
+      ]
+    }
+  ]
+}
