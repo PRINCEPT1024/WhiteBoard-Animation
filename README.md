@@ -8,6 +8,8 @@ then export a **1080p or 4K MP4** with your voice-over.
 Made for selling explainer videos to businesses: one project per client, a
 watermarked preview for approval, then the clean final video.
 
+![Whiteboard Studio editor](docs/studio-editor.jpg)
+
 ## Features
 
 - **Visual editor**: click, drag and resize everything on the board; edit text,
@@ -21,6 +23,7 @@ watermarked preview for approval, then the clean final video.
   that match the words in your scene ("grow your sales" suggests charts and a
   shopping cart). Each selected symbol also shows related ones you can add with
   one click.
+  ![Symbol picker with suggestions](docs/studio-symbols.jpg)
 - **Word marks**: underline, circle or highlight any word after it's written.
 - **Charts, arrows, boxes, lines**, captions, brand colours, hand or marker style.
 - **Preview and export** from inside the app, with an optional watermark and voice-over track.

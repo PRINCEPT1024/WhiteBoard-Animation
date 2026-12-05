@@ -747,7 +747,7 @@ $('#symbol-search').addEventListener('input', renderSymbolBody);
 document.querySelectorAll('.tabs [data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; renderInspector(); }));
 
 const THEME_KEYS = ['ink', 'accent', 'accent2', 'good', 'bad', 'paper'];
-const colorOf = (v) => (v && theme()[v]) || (v && /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000');
+const colorOf = (v) => (v && theme()[v]) || (v && /^#[0-9a-f]{6}$/i.test(v) ? v : '#d1d5db');
 
 function field(label, input, note) {
   const tag = input.matches?.('input, select, textarea') ? 'label' : 'div';
