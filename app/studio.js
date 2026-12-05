@@ -6,7 +6,7 @@ import { ICONS, CATEGORIES, iconSVG, suggestIcons, searchIcons } from '../src/ic
 const $ = (sel, root = document) => root.querySelector(sel);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const round = (v) => Math.round(v);
-const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const fmtTime = (s) => { const r = Math.round(s || 0); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
 const GRAIN = paperGrain();
 
 function h(tag, attrs = {}, ...children) {
@@ -123,6 +123,7 @@ function setStatus(text, error) {
 }
 
 function scheduleSave() {
+  scheduleTimeline();
   S.dirty = true;
   setStatus('Unsaved changes…');
   clearTimeout(S.saveTimer);
@@ -269,10 +270,13 @@ async function openProject(id) {
   $('#editor-actions').hidden = false;
   setStatus('All changes saved');
   updateUndoButtons();
+  S.timeline = null;
   renderEditor();
+  refreshAudioDuration();
 }
 
 function renderEditor() {
+  scheduleTimeline();
   $('#project-title').value = S.project.title || '';
   document.title = `${S.project.title || 'Untitled'} – Whiteboard Studio`;
   renderLists();
@@ -313,7 +317,7 @@ function renderLists() {
     const n = S.project.scenes.length;
     sl.append(h('li', { class: i === S.scene ? 'active' : '', onclick: () => selectScene(i) },
       h('span', { class: 'num' }, i + 1),
-      h('span', { class: 'label' }, sceneLabel(sc, i), h('span', { class: 'sub' }, sc.caption || `${(sc.elements || []).length} elements`)),
+      h('span', { class: 'label' }, sceneLabel(sc, i), h('span', { class: 'sub' }, [sceneTime(i), sc.caption || `${(sc.elements || []).length} elements`].filter(Boolean).join(' · '))),
       toolButtons([
         ['↑', 'Move up', () => moveScene(i, -1), i === 0],
         ['↓', 'Move down', () => moveScene(i, 1), i === n - 1],
@@ -321,6 +325,13 @@ function renderLists() {
         ['🗑', 'Delete', () => deleteScene(i), n === 1],
       ])));
   });
+
+  const blank = S.timeline?.scenes.find((x) => x.auto);
+  if (blank) {
+    sl.append(h('li', { class: 'auto-scene', title: 'Added automatically so the video lasts as long as the audio. Change this in ♪ Audio.', onclick: openAudioDialog },
+      h('span', { class: 'num' }, '♪'),
+      h('span', { class: 'label' }, 'Blank scene', h('span', { class: 'sub' }, `${fmtTime(blank.start)}–${fmtTime(blank.end)} · rest of the audio`))));
+  }
 
   const el = $('#element-list');
   el.innerHTML = '';
@@ -454,6 +465,7 @@ function sceneScript(withHand = false) {
     watermark: null,
     outro: 0,
     theme: { ...(p.theme || {}), hand: withHand ? p.theme?.hand || 'hand' : 'none' },
+    audio: undefined, // the board shows one scene; audio is handled separately
     scenes: [{ ...scene(), transition: 'none', intro: withHand ? 0.3 : 0, zoom: 1, hold: withHand ? 1 : 0, duration: undefined }],
   };
 }
@@ -578,7 +590,7 @@ let playing = false;
 let playRaf = null;
 let playId = 0;
 
-async function playOnBoard(script, { label = '■ Stop' } = {}) {
+async function playOnBoard(script, { label = '■ Stop', audioFrom = null } = {}) {
   stopPlayback(false);
   const id = ++playId;
   playing = true;
@@ -595,6 +607,7 @@ async function playOnBoard(script, { label = '■ Stop' } = {}) {
   }
   if (id !== playId) return; // stopped or replaced while loading
   $('#canvas-empty').hidden = true;
+  if (audioFrom !== null) startBoardAudio(audioFrom);
   const t0 = performance.now();
   const tick = (now) => {
     if (id !== playId) return;
@@ -612,12 +625,24 @@ function stopPlayback(rebuild = true) {
   cancelAnimationFrame(playRaf);
   playRaf = null;
   playing = false;
+  stopBoardAudio();
   $('#canvas').classList.remove('playing');
   $('#play-scene').textContent = '▶ Play scene';
   if (rebuild && S.id) renderCanvas();
 }
 
-const playScene = () => (playing ? stopPlayback() : playOnBoard(sceneScript(true)));
+async function playScene() {
+  if (playing) { stopPlayback(); return; }
+  // Hear the part of the audio that belongs to this scene. The board plays the
+  // scene with a 0.3 s lead-in, so start the audio that much before its content.
+  let audioFrom = null;
+  if (S.project.audio) {
+    const tl = await computeTimeline().catch(() => null);
+    const sc = tl?.scenes[S.scene];
+    if (sc) audioFrom = sc.contentStart - 0.3;
+  }
+  playOnBoard(sceneScript(true), { audioFrom });
+}
 $('#play-scene').onclick = playScene;
 
 // Draw one element with the hand while everything else is already on the board.
@@ -1017,7 +1042,7 @@ function sceneInspector() {
   out.push(h('div', { class: 'row2' },
     field('Pause at end (s)', numInput(sc, 'hold', { step: 0.5, placeholder: 2, min: 0 })),
     field('Fixed length (s)', numInput(sc, 'duration', { step: 0.5, placeholder: 'auto', min: 0 }))));
-  out.push(h('small', { class: 'muted' }, 'Use “Fixed length” to match a voice-over recording.'));
+  out.push(h('small', { class: 'muted' }, 'Fixed length is the whole scene, camera move included. Use it to line scenes up with a voice-over (see ♪ Audio).'));
   out.push(field('Camera zoom', numInput(sc, 'zoom', { step: 0.05, placeholder: 1, min: 0.3 })));
   out.push(field('Board colour', colorInput(sc, 'background', { placeholder: 'paper' })));
   const suggested = suggestIcons(sceneText(), 8);
@@ -1050,16 +1075,12 @@ function projectInspector() {
     h('span', {}, 'Show captions as subtitles')));
   out.push(field('Watermark', textInput(p, 'watermark', { placeholder: 'none' }), 'Shown on every frame. Exports can also add one.'));
   out.push(field('Frames per second', selectInput(p, 'fps', [['24', '24'], ['30', '30'], ['60', '60']], { fallback: '30', number: true })));
-  const audioSel = h('select', { onchange: (e) => change(() => { if (e.target.value) p.audio = e.target.value; else delete p.audio; }) },
-    h('option', { value: '' }, 'No audio'));
-  api('GET', `/api/projects/${S.id}/assets`).then((files) => {
-    for (const f of files.filter((f) => /\.(mp3|wav|m4a)$/i.test(f.name))) {
-      audioSel.append(h('option', { value: `assets/${f.name}`, selected: p.audio === `assets/${f.name}` }, f.name));
-    }
-  }).catch(() => {});
-  out.push(field('Voice-over / music', h('div', { class: 'row2' }, audioSel,
-    h('button', { class: 'btn small', onclick: () => pickFile('audio/*', async (file) => { try { const r = await uploadAsset(file); change(() => (p.audio = r.src)); } catch (err) { toast(err.message, true); } }) }, 'Import audio…')),
-  'Mixed into exported videos.'));
+  out.push(h('div', { class: 'section-title' }, 'Audio'));
+  out.push(h('div', { class: 'audio-summary-box' },
+    h('span', {}, p.audio
+      ? `♪ ${p.audio.split('/').pop()}${p.audioDuration ? ` · ${fmtTime(p.audioDuration)}` : ''}`
+      : 'No voice-over or music yet.'),
+    h('button', { class: 'btn small', onclick: openAudioDialog }, p.audio ? 'Audio & timing…' : 'Import audio…')));
   out.push(h('small', { class: 'muted' }, `Saved in projects/${S.id}/`));
   return out;
 }
@@ -1100,8 +1121,209 @@ document.addEventListener('keydown', (e) => {
 $('#undo').onclick = undo;
 $('#redo').onclick = redo;
 
+// ------------------------------------------------------------------ audio & timeline
+const audioUrl = () => new URL(S.project.audio, baseUrl()).href;
+let boardAudio = null;
+function startBoardAudio(from) {
+  stopBoardAudio();
+  if (!S.project.audio) return;
+  boardAudio = new Audio(audioUrl());
+  boardAudio.currentTime = Math.max(0, from);
+  boardAudio.play().catch(() => {});
+}
+function stopBoardAudio() {
+  boardAudio?.pause();
+  boardAudio = null;
+}
+
+// Scene times for the whole project, worked out by laying it out off-screen
+// with the real engine (so they always match Preview and exported videos).
+const probeBox = h('div', { style: 'position:fixed;left:-30000px;top:0;width:480px;height:270px;visibility:hidden;pointer-events:none' });
+document.body.append(probeBox);
+let timelineChain = Promise.resolve();
+let timelineCache = { key: null, data: null };
+function computeTimeline() {
+  const project = clone(S.project);
+  const key = JSON.stringify(project);
+  const base = baseUrl();
+  timelineChain = timelineChain.then(async () => {
+    if (timelineCache.key === key) return timelineCache.data;
+    const script = { ...project, captions: false, watermark: null, theme: { ...(project.theme || {}), hand: 'none' } };
+    const wb = await new Whiteboard(probeBox, script, { baseUrl: base }).build();
+    const data = {
+      scenes: wb.scenes.map((x) => ({ start: x.start, contentStart: x.contentStart, end: x.end, auto: x.auto })),
+      duration: wb.duration,
+      scenesDuration: wb.scenesDuration,
+      audioDuration: wb.audioDuration,
+    };
+    probeBox.innerHTML = '';
+    timelineCache = { key, data };
+    return data;
+  }).catch((err) => { console.warn('timeline', err); return null; });
+  return timelineChain;
+}
+
+let timelineTimer;
+function scheduleTimeline() {
+  clearTimeout(timelineTimer);
+  timelineTimer = setTimeout(async () => {
+    if (!S.id) return;
+    const id = S.id;
+    const tl = await computeTimeline();
+    if (!tl || id !== S.id) return;
+    const before = JSON.stringify(S.timeline);
+    S.timeline = tl;
+    if (before !== JSON.stringify(tl)) renderLists();
+    if ($('#audio-dialog').open) renderAudioView();
+  }, 350);
+}
+
+function sceneTime(i) {
+  const x = S.timeline?.scenes[i];
+  return x ? `${fmtTime(x.start)}–${fmtTime(x.end)}` : '';
+}
+
+// Length of an audio file: from the server (ffprobe), or the browser as a fallback.
+async function audioLength(src, files) {
+  const f = (files || []).find((x) => `assets/${x.name}` === src);
+  if (f?.duration) return f.duration;
+  return new Promise((resolve) => {
+    const a = new Audio(new URL(src, baseUrl()).href);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => resolve(Number.isFinite(a.duration) ? a.duration : 0);
+    a.onerror = () => resolve(0);
+    setTimeout(() => resolve(0), 8000);
+  });
+}
+
+async function refreshAudioDuration(files) {
+  const p = S.project;
+  if (!p?.audio) return;
+  if (!files) files = await api('GET', `/api/projects/${S.id}/assets`).catch(() => []);
+  const d = +(await audioLength(p.audio, files)).toFixed(2);
+  if (d && Math.abs((p.audioDuration || 0) - d) > 0.05) {
+    p.audioDuration = d; // a measured fact, not an edit: no undo step
+    scheduleSave();
+    if (S.tab === 'project') renderInspector();
+  }
+}
+
+let audioFiles = [];
+async function openAudioDialog() {
+  const dlg = $('#audio-dialog');
+  if (!dlg.open) dlg.showModal();
+  audioFiles = (await api('GET', `/api/projects/${S.id}/assets`).catch(() => [])).filter((f) => /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name));
+  await refreshAudioDuration(audioFiles);
+  renderAudioView(true);
+}
+
+function setAudio(src) {
+  change(() => {
+    if (src) {
+      S.project.audio = src;
+      const f = audioFiles.find((x) => `assets/${x.name}` === src);
+      if (f?.duration) S.project.audioDuration = +f.duration.toFixed(2);
+      else delete S.project.audioDuration;
+    } else {
+      delete S.project.audio;
+      delete S.project.audioDuration;
+    }
+  }, { rerender: 'none' });
+  if (S.tab === 'project') renderInspector();
+  refreshAudioDuration(audioFiles).then(() => renderAudioView(true));
+  renderAudioView(true);
+}
+
+$('#au-select').onchange = (e) => setAudio(e.target.value);
+$('#au-remove').onclick = () => setAudio(null);
+$('#au-import').onclick = () => pickFile('audio/*,.mp3,.wav,.m4a,.aac,.ogg', async (file) => {
+  try {
+    const r = await uploadAsset(file);
+    audioFiles = (await api('GET', `/api/projects/${S.id}/assets`).catch(() => [])).filter((f) => /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name));
+    setAudio(r.src);
+  } catch (err) { toast(err.message, true); }
+});
+document.querySelectorAll('input[name="au-fit"]').forEach((r) => (r.onchange = () => change(() => {
+  if (r.value === 'blank') delete S.project.audioFit; else S.project.audioFit = r.value;
+}, { rerender: 'none' })));
+$('#audio-dialog').addEventListener('close', () => $('#au-player').pause());
+$('#audio-btn').onclick = openAudioDialog;
+
+async function renderAudioView(reloadPlayer = false) {
+  const p = S.project;
+  const sel = $('#au-select');
+  sel.innerHTML = '';
+  sel.append(h('option', { value: '' }, audioFiles.length ? 'No audio' : 'No audio imported yet'));
+  for (const f of audioFiles) {
+    sel.append(h('option', { value: `assets/${f.name}`, selected: p.audio === `assets/${f.name}` },
+      `${f.name}${f.duration ? ` (${fmtTime(f.duration)})` : ''}`));
+  }
+  $('#au-remove').disabled = !p.audio;
+  const player = $('#au-player');
+  if (reloadPlayer) {
+    player.hidden = !p.audio;
+    if (p.audio) { if (player.dataset.src !== p.audio) { player.src = audioUrl(); player.dataset.src = p.audio; } }
+    else { player.removeAttribute('src'); player.dataset.src = ''; }
+  }
+  const fit = p.audioFit || 'blank';
+  document.querySelectorAll('input[name="au-fit"]').forEach((r) => (r.checked = r.value === fit));
+
+  const tl = await computeTimeline();
+  if (!tl) return;
+  S.timeline = tl;
+  const ad = p.audio ? tl.audioDuration : 0;
+  const sd = tl.scenesDuration;
+  const total = Math.max(tl.duration, ad, 0.01);
+  const diff = Math.abs(ad - sd);
+  let msg;
+  if (!p.audio) msg = 'No audio yet. Import an MP3, WAV or M4A voice-over or music track.';
+  else if (!ad) msg = 'Could not read the length of this audio file. Exported videos will still include it.';
+  else if (diff < 0.5) msg = `Audio <b>${fmtTime(ad)}</b> · scenes <b>${fmtTime(sd)}</b>: they match.`;
+  else if (ad > sd) {
+    msg = `Audio <b>${fmtTime(ad)}</b> is longer than your scenes (<b>${fmtTime(sd)}</b>). `
+      + { blank: `A <b>blank scene</b> of ${fmtTime(ad - sd)} is added at the end.`,
+          hold: `The last scene stays on screen for ${fmtTime(ad - sd)} more.`,
+          cut: `The last ${fmtTime(ad - sd)} of the audio is cut off.` }[fit];
+  } else msg = `Audio <b>${fmtTime(ad)}</b> is shorter than your scenes (<b>${fmtTime(sd)}</b>): the last ${fmtTime(sd - ad)} of the video is silent.`;
+  $('#au-summary').innerHTML = msg;
+
+  // bars: scenes on top, audio below
+  const bars = $('#au-bars');
+  bars.innerHTML = '';
+  const colors = ['#2563eb', '#3b82f6', '#1d4ed8', '#60a5fa'];
+  const sceneTrack = h('div', { class: 'au-track' });
+  tl.scenes.forEach((x, i) => {
+    const seg = h('div', {
+      class: `seg${x.auto ? ' blank' : ''}`,
+      style: `left:${(x.start / total) * 100}%;width:${((x.end - x.start) / total) * 100}%;${x.auto ? '' : `background:${colors[i % colors.length]}`}`,
+      title: `${x.auto ? 'Blank scene' : `Scene ${i + 1}`}: ${fmtTime(x.start)}–${fmtTime(x.end)}`,
+    }, x.auto ? 'blank' : String(i + 1));
+    sceneTrack.append(seg);
+  });
+  bars.append(h('span', { class: 'au-track-label' }, 'Scenes'), sceneTrack);
+  if (ad) {
+    const heard = fit === 'cut' ? Math.min(ad, sd) : ad;
+    bars.append(h('span', { class: 'au-track-label' }, 'Audio'),
+      h('div', { class: 'au-track' }, h('div', { class: 'wave', style: `width:${(heard / total) * 100}%` }, `♪ ${fmtTime(heard)}`)));
+  }
+
+  const rows = $('#au-rows');
+  rows.innerHTML = '';
+  const heardEnd = fit === 'cut' ? Math.min(ad, sd) : ad;
+  tl.scenes.forEach((x, i) => {
+    let heard;
+    if (!ad) heard = h('span', { class: 'silent' }, '—');
+    else if (x.start >= heardEnd - 0.05) heard = h('span', { class: 'silent' }, 'silence');
+    else heard = `${fmtTime(x.start)}–${fmtTime(Math.min(x.end, heardEnd))}${x.end > heardEnd + 0.05 ? ', then silence' : ''}`;
+    rows.append(h('tr', { class: x.auto ? 'auto' : '' },
+      h('td', {}, x.auto ? 'Blank scene (added for the audio)' : `Scene ${i + 1}: ${sceneLabel(S.project.scenes[i] || {}, i)}`),
+      h('td', {}, `${fmtTime(x.start)}–${fmtTime(x.end)}`),
+      h('td', {}, heard)));
+  });
+}
+
 // ------------------------------------------------------------------ preview
-let pv = { wb: null, raf: null, playing: false, base: 0, t0: 0 };
+let pv = { wb: null, raf: null, playing: false, base: 0, t0: 0, audio: null };
 async function openPreview() {
   await save();
   const dlg = $('#preview-dialog');
@@ -1109,6 +1331,7 @@ async function openPreview() {
   const stage = $('#preview-stage');
   stage.style.setProperty('--wb-grain', GRAIN);
   pv.wb = await new Whiteboard(stage, S.project, { baseUrl: baseUrl() }).build();
+  pv.audio = S.project.audio ? new Audio(audioUrl()) : null;
   const start = pv.wb.scenes[S.scene]?.start || 0;
   pvSeek(start);
   pvPlay(true);
@@ -1123,11 +1346,18 @@ function pvPlay(on) {
   pv.playing = on;
   $('#pv-play').textContent = on ? 'Pause' : 'Play';
   cancelAnimationFrame(pv.raf);
+  pv.audio?.pause();
   if (!on || !pv.wb) return;
   pv.base = pv.wb.time >= pv.wb.duration ? 0 : pv.wb.time;
   pv.t0 = performance.now();
+  const audioEnd = S.project.audioFit === 'cut' ? pv.wb.scenesDuration : Infinity;
+  if (pv.audio && pv.base < audioEnd) {
+    pv.audio.currentTime = pv.base;
+    pv.audio.play().catch(() => {});
+  }
   const tick = (now) => {
     const t = pv.base + (now - pv.t0) / 1000;
+    if (pv.audio && t >= audioEnd) pv.audio.pause();
     if (t >= pv.wb.duration) { pvSeek(pv.wb.duration); pvPlay(false); return; }
     pvSeek(t);
     pv.raf = requestAnimationFrame(tick);
@@ -1137,7 +1367,7 @@ function pvPlay(on) {
 $('#preview-btn').onclick = openPreview;
 $('#pv-play').onclick = () => pvPlay(!pv.playing);
 $('#pv-scrub').oninput = (e) => { pvPlay(false); pvSeek((e.target.value / 1000) * pv.wb.duration); };
-$('#preview-dialog').addEventListener('close', () => { pvPlay(false); pv.wb = null; $('#preview-stage').innerHTML = ''; });
+$('#preview-dialog').addEventListener('close', () => { pvPlay(false); pv.audio = null; pv.wb = null; $('#preview-stage').innerHTML = ''; });
 $('#preview-dialog').addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); pvPlay(!pv.playing); } });
 
 // ------------------------------------------------------------------ export

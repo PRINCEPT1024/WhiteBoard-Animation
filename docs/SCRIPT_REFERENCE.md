@@ -26,7 +26,9 @@ A project has global settings and a list of scenes. Each scene is one "board"
 | `fps` | 30 | Export frame rate |
 | `captions` | true | Show each scene's `caption` as a subtitle (`false` hides them) |
 | `watermark` | none | Text in the top-right corner of every frame |
-| `audio` | none | Audio file in the project's `assets/` folder, mixed in by the exporter |
+| `audio` | none | Audio file in the project's `assets/` folder; it plays from 0:00 across the scenes |
+| `audioFit` | `"blank"` | When the audio is longer than the scenes: `"blank"` adds an empty scene for the rest, `"hold"` keeps the last scene on screen, `"cut"` stops the audio when the scenes end |
+| `audioDuration` | measured | Length of the audio in seconds. The Studio and exporter measure it; you only need it if ffprobe isn't installed |
 | `outro` | 0.5 | Seconds of stillness at the very end |
 
 ### `theme`
@@ -51,7 +53,7 @@ Wherever a colour is accepted you can use a theme key (`"accent"`, `"bad"`) or a
 | `elements` | | What gets drawn, in order |
 | `transition` | `pan-right` | How the camera arrives: `pan-right`, `pan-left`, `pan-down`, `pan-up`, `zoom`, `cut` |
 | `caption` | | Subtitle shown during the scene |
-| `duration` | auto | Fixed scene length in seconds (after the transition); use it to match a voice-over |
+| `duration` | auto | Fixed scene length in seconds, including the camera move into the scene (two 10 s scenes play 0:00–0:10 and 0:10–0:20); use it to match a voice-over. Elements that take longer still finish. |
 | `hold` | 2 | Pause after the last element when `duration` isn't set |
 | `zoom` | 1 | Camera zoom for this scene (e.g. 1.2 to push in) |
 | `background` | | Colour fill for this board only |

@@ -13,12 +13,13 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { ROOT, PROJECTS, listProjects, staticHandler, startServer } from '../tools/serve.mjs';
+import { ROOT, PROJECTS, listProjects, staticHandler, startServer, probeDuration } from '../tools/serve.mjs';
 
 const require = createRequire(import.meta.url);
 const MAX_UPLOAD = 40 * 1024 * 1024;
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const ASSET_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.mp3', '.wav', '.m4a']);
+const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg']);
+const ASSET_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', ...AUDIO_EXT]);
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -101,7 +102,7 @@ function listFiles(dir, exts) {
 
 function safeFileName(name) {
   const ext = path.extname(name || '').toLowerCase();
-  if (!ASSET_EXT.has(ext)) throw new HttpError(400, `Unsupported file type "${ext}". Use PNG, JPG, WEBP, GIF or SVG images (or MP3/WAV/M4A audio).`);
+  if (!ASSET_EXT.has(ext)) throw new HttpError(400, `Unsupported file type "${ext}". Use PNG, JPG, WEBP, GIF or SVG images, or MP3, WAV, M4A, AAC or OGG audio.`);
   const base = slugify(path.basename(name, path.extname(name))) || 'file';
   return base + ext;
 }
@@ -206,7 +207,11 @@ async function api(req, res, parts) {
 
   if (sub === 'assets') {
     const assets = path.join(dir, 'assets');
-    if (method === 'GET') return send(res, 200, listFiles(assets, ASSET_EXT));
+    if (method === 'GET') {
+      // audio files also report their length, so the editor can fit scenes to them
+      return send(res, 200, listFiles(assets, ASSET_EXT).map((f) =>
+        AUDIO_EXT.has(path.extname(f.name).toLowerCase()) ? { ...f, duration: probeDuration(path.join(assets, f.name)) } : f));
+    }
     if (method === 'POST') {
       const name = safeFileName(new URL(req.url, 'http://x').searchParams.get('name'));
       const data = await readBody(req);
@@ -217,7 +222,9 @@ async function api(req, res, parts) {
         final = `${path.basename(name, path.extname(name))}-${n}${path.extname(name)}`;
       }
       fs.writeFileSync(path.join(assets, final), data);
-      return send(res, 201, { name: final, src: `assets/${final}` });
+      const out = { name: final, src: `assets/${final}` };
+      if (AUDIO_EXT.has(path.extname(final).toLowerCase())) out.duration = probeDuration(path.join(assets, final));
+      return send(res, 201, out);
     }
   }
 

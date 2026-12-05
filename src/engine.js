@@ -141,7 +141,7 @@ export class Whiteboard {
     const gapX = STAGE_W * 0.18;
     const gapY = STAGE_H * 0.25;
 
-    scenes.forEach((s, i) => {
+    const layoutScene = (s, i) => {
       if (i > 0) {
         const dir = s.transition || 'pan-right';
         if (dir === 'pan-down') oy += STAGE_H + gapY;
@@ -204,11 +204,36 @@ export class Whiteboard {
           if (mark) { mark.parentIndex = index; mark.isMark = true; }
         }
       });
-      const total = s.duration !== undefined ? scene.contentStart + s.duration : lastEnd + (s.hold ?? HOLD);
+      // A fixed duration is the whole scene, counted from the start of the camera
+      // move into it, so 10 s + 10 s scenes run 0:00-0:10 and 0:10-0:20.
+      const total = s.duration !== undefined && s.duration !== null && s.duration !== ''
+        ? scene.start + Math.max(Number(s.duration) || 0, trans + 0.5)
+        : lastEnd + (s.hold ?? HOLD);
       scene.end = Math.max(total, lastEnd);
+      scene.auto = !!s.auto;
       t = scene.end;
       this.scenes.push(scene);
-    });
+    };
+    scenes.forEach(layoutScene);
+
+    // Fit the video to the audio track. The audio always plays from 0:00, so
+    // each scene hears the part of the audio that falls in its time range. If
+    // the audio is longer than all the scenes, the rest of it gets a blank
+    // scene ("blank", default), the last scene is held ("hold"), or the audio
+    // is cut off when the scenes end ("cut").
+    const audioDur = this.script.audio ? Number(this.opts.audioDuration ?? this.script.audioDuration) || 0 : 0;
+    const fit = this.script.audioFit || 'blank';
+    this.audioDuration = audioDur;
+    this.scenesDuration = t;
+    if (audioDur > t + 0.05 && fit !== 'cut') {
+      const rest = audioDur - t;
+      if (fit === 'blank' && rest >= TRANSITION + 0.5) {
+        layoutScene({ transition: 'pan-right', elements: [], duration: rest, auto: true }, scenes.length);
+      } else {
+        this.scenes[this.scenes.length - 1].end = audioDur;
+      }
+      t = audioDur;
+    }
     this.duration = t + (this.script.outro ?? 0.5);
   }
 

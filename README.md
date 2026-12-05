@@ -28,7 +28,13 @@ watermarked preview for approval, then the clean final video.
   ![Symbol picker with suggestions](docs/studio-symbols.jpg)
 - **Word marks**: underline, circle or highlight any word after it's written.
 - **Charts, arrows, boxes, lines**, captions, brand colours, hand or marker style.
-- **Preview and export** from inside the app, with an optional watermark and voice-over track.
+- **Audio import (voice-over or music)**: click **♪ Audio** and import an MP3,
+  WAV, M4A, AAC or OGG file. The audio plays from 0:00 across your scenes, so
+  with two 10-second scenes and a 30-second recording, scene 1 hears 0:00–0:10,
+  scene 2 hears 0:10–0:20, and a blank scene is added for 0:20–0:30. You can
+  instead keep the last scene on screen, or cut the audio when the scenes end.
+  Set a scene's **Fixed length** (Scene tab) to line it up with a sentence.
+- **Preview and export** from inside the app, with sound, and an optional watermark.
 
 ## Start the Studio
 

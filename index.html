@@ -22,6 +22,7 @@
     <div class="actions" id="editor-actions" hidden>
       <button id="undo" class="btn ghost" title="Undo (Ctrl+Z)">↶ Undo</button>
       <button id="redo" class="btn ghost" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+      <button id="audio-btn" class="btn" title="Voice-over or music">♪ Audio</button>
       <button id="preview-btn" class="btn">▶ Preview</button>
       <button id="export-btn" class="btn primary">Export video</button>
     </div>
@@ -134,6 +135,31 @@
     </div>
     <h3>Exported videos</h3>
     <ul id="ex-list" class="export-list"></ul>
+  </dialog>
+
+  <dialog id="audio-dialog" class="dialog wide">
+    <div class="dialog-head">
+      <h2>Audio (voice-over or music)</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="audio-current">
+      <div class="audio-row">
+        <select id="au-select"></select>
+        <button id="au-import" class="btn">Import audio…</button>
+        <button id="au-remove" class="btn danger">Remove</button>
+      </div>
+      <audio id="au-player" controls preload="metadata"></audio>
+    </div>
+    <fieldset class="au-fit">
+      <legend>If the audio is longer than your scenes</legend>
+      <label><input type="radio" name="au-fit" value="blank"> Add a blank scene at the end for the rest of the audio</label>
+      <label><input type="radio" name="au-fit" value="hold"> Keep showing the last scene until the audio ends</label>
+      <label><input type="radio" name="au-fit" value="cut"> Stop the audio when the last scene ends</label>
+    </fieldset>
+    <div id="au-summary" class="au-summary"></div>
+    <div id="au-bars" class="au-bars"></div>
+    <table class="au-table"><thead><tr><th>Scene</th><th>Video time</th><th>Audio heard</th></tr></thead><tbody id="au-rows"></tbody></table>
+    <p class="muted small">The audio plays from the start of the video, so each scene hears the part of the audio that falls in its time range. To line a scene up with a sentence, set its <b>Fixed length</b> in the Scene tab.</p>
   </dialog>
 
   <dialog id="new-dialog" class="dialog">

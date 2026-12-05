@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { startServer } from './serve.mjs';
+import { startServer, probeDuration } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -78,6 +78,18 @@ async function main() {
     process.exit(1);
   }
   const script = JSON.parse(fs.readFileSync(absScript, 'utf8'));
+  // --audio is relative to where you run the command; "audio" in a project
+  // is relative to the project folder (e.g. "assets/voiceover.mp3").
+  const audio = args.audio
+    ? path.resolve(args.audio)
+    : script.audio ? path.resolve(path.dirname(absScript), script.audio) : null;
+  if (audio && !fs.existsSync(audio)) {
+    console.error(`Audio file not found: ${audio}`);
+    process.exit(1);
+  }
+  // The video is stretched to fit the audio, so the page needs its length.
+  const audioDuration = audio ? probeDuration(audio) : 0;
+  if (audio) console.log(`Audio: ${path.basename(audio)} (${audioDuration ? audioDuration.toFixed(1) + 's' : 'unknown length'})`);
   // projects/<id>/project.json -> name "<id>", output in projects/<id>/exports/
   const isProject = path.basename(absScript) === 'project.json';
   const name = isProject ? path.basename(path.dirname(absScript)) : path.basename(scriptFile, '.json');
@@ -94,6 +106,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
     page.on('pageerror', (e) => console.error('[page]', e.message));
     let url = `http://127.0.0.1:${port}/player.html?render=1&script=${encodeURIComponent(relScript)}`;
+    if (audio) url += `&audio=1&audioDuration=${audioDuration}`;
     await page.goto(url);
     await page.waitForFunction(() => window.WB && (window.WB.ready || window.WB.error), null, { timeout: 30000 });
     const err = await page.evaluate(() => window.WB.error);
@@ -158,11 +171,6 @@ async function main() {
 
     const out = path.resolve(args.out || path.join(defaultDir, `${name}.mp4`));
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    // --audio is relative to where you run the command; "audio" in a project
-    // is relative to the project folder (e.g. "assets/voiceover.mp3").
-    const audio = args.audio
-      ? path.resolve(args.audio)
-      : script.audio ? path.resolve(path.dirname(absScript), script.audio) : null;
     const ff = ['-y', '-framerate', String(fps), '-i', path.join(tmp, 'f%06d.jpg')];
     if (audio) ff.push('-i', audio);
     ff.push('-c:v', 'libx264', '-preset', 'medium', '-crf', String(args.crf || 18), '-pix_fmt', 'yuv420p', '-movflags', '+faststart');

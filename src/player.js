@@ -38,7 +38,11 @@ async function main() {
   }
 
   const baseUrl = new URL(scriptPath, location.href).href;
-  const wb = await new Whiteboard(stage, script, { baseUrl }).build();
+  const opts = { baseUrl };
+  if (params.has('audioDuration')) opts.audioDuration = Number(params.get('audioDuration'));
+  // --audio on the command line can add a track the project doesn't name
+  if (params.has('audio') && !script.audio) script.audio = 'external';
+  const wb = await new Whiteboard(stage, script, opts).build();
   window.WB = {
     ready: true,
     duration: wb.duration,
