@@ -1,34 +1,29 @@
 // Browser player: loads a script, plays/scrubs it, and exposes window.WB
 // for the MP4 exporter (tools/render.mjs).
-import { Whiteboard } from './engine.js';
+import { Whiteboard, paperGrain } from './engine.js';
 
 const params = new URLSearchParams(location.search);
-const scriptPath = params.get('script') || 'scripts/demo-sales-pitch.json';
 const renderMode = params.has('render');
+
+async function projectList() {
+  try {
+    return await (await fetch('projects/index.json', { cache: 'no-store' })).json();
+  } catch {
+    return [];
+  }
+}
 if (renderMode) document.body.classList.add('render');
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-// Subtle paper grain, generated once.
-function paperGrain() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 160;
-  const ctx = c.getContext('2d');
-  const img = ctx.createImageData(160, 160);
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 120 + rnd() * 135;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 10;
-  }
-  ctx.putImageData(img, 0, 0);
-  return `url(${c.toDataURL()})`;
-}
-
 async function main() {
   const stage = $('stage');
+  const list = renderMode ? [] : await projectList();
+  const scriptPath = params.get('script')
+    || (params.get('project') && `projects/${params.get('project')}/project.json`)
+    || list[0]?.file
+    || 'projects/demo-sales-pitch/project.json';
   stage.style.setProperty('--wb-grain', paperGrain());
 
   let script;
@@ -42,7 +37,8 @@ async function main() {
     throw err;
   }
 
-  const wb = await new Whiteboard(stage, script).build();
+  const baseUrl = new URL(scriptPath, location.href).href;
+  const wb = await new Whiteboard(stage, script, { baseUrl }).build();
   window.WB = {
     ready: true,
     duration: wb.duration,
@@ -94,7 +90,7 @@ async function main() {
   // script picker
   const sel = $('script-select');
   try {
-    const list = await (await fetch('scripts/index.json', { cache: 'no-store' })).json();
+    if (!list.length) throw new Error('no list');
     for (const s of list) {
       const o = document.createElement('option');
       o.value = s.file;

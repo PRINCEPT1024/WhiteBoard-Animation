@@ -3,21 +3,158 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Whiteboard Animator</title>
+  <title>Whiteboard Studio</title>
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="app/studio.css">
 </head>
-<body>
-  <div class="player">
-    <div class="frame"><div id="stage"></div></div>
-    <div class="controls">
-      <button id="play">Play</button>
-      <button id="restart" title="Restart">⟲</button>
-      <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
-      <span class="time" id="time">0:00 / 0:00</span>
-      <select id="script-select" title="Script"></select>
-      <button id="fullscreen" title="Fullscreen">⛶</button>
+<body class="studio">
+  <header class="topbar">
+    <a class="brand" href="#/" title="All projects">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M6 14l4-5 3 3 4-5"/><path d="M8 22h8M12 18v4"/></svg>
+      <span>Whiteboard Studio</span>
+    </a>
+    <div class="project-bar" id="project-bar" hidden>
+      <span class="crumb-sep">/</span>
+      <input id="project-title" class="title-input" spellcheck="false" aria-label="Project title">
+      <span id="save-status" class="save-status"></span>
     </div>
-  </div>
-  <script type="module" src="src/player.js"></script>
+    <div class="spacer"></div>
+    <div class="actions" id="editor-actions" hidden>
+      <button id="undo" class="btn ghost" title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button id="redo" class="btn ghost" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+      <button id="preview-btn" class="btn">▶ Preview</button>
+      <button id="export-btn" class="btn primary">Export video</button>
+    </div>
+  </header>
+
+  <!-- ================= Projects home ================= -->
+  <main id="home" class="home" hidden>
+    <div class="home-head">
+      <div>
+        <h1>Your projects</h1>
+        <p class="muted">Each animation is kept in its own folder in <code>projects/</code>, with its images and exported videos.</p>
+      </div>
+      <button id="new-project" class="btn primary large">+ New project</button>
+    </div>
+    <div id="project-grid" class="project-grid"></div>
+  </main>
+
+  <!-- ================= Editor ================= -->
+  <main id="editor" class="editor" hidden>
+    <aside class="panel left">
+      <div class="panel-head">
+        <h2>Scenes</h2>
+        <button id="add-scene" class="btn small" title="Add a scene after the current one">+ Scene</button>
+      </div>
+      <ol id="scene-list" class="list scene-list"></ol>
+      <div class="panel-head">
+        <h2>Drawing order</h2>
+      </div>
+      <ol id="element-list" class="list element-list"></ol>
+    </aside>
+
+    <section class="center">
+      <div class="toolbar" id="toolbar">
+        <span class="toolbar-label">Add</span>
+        <button data-add="text"><b>T</b> Text</button>
+        <button data-add="symbol">✦ Symbol</button>
+        <button data-add="image">🖼 Image</button>
+        <button data-add="arrow">→ Arrow</button>
+        <button data-add="box">▢ Box</button>
+        <button data-add="underline">‿ Underline</button>
+        <button data-add="circle">◯ Circle</button>
+        <button data-add="highlight">▬ Highlight</button>
+        <button data-add="barchart">▮ Chart</button>
+        <button data-add="line">〜 Line</button>
+        <span class="spacer"></span>
+        <button id="play-scene" class="play-scene">▶ Play scene</button>
+      </div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <div class="canvas" id="canvas">
+          <div id="stage"></div>
+          <div id="overlay" class="overlay"></div>
+          <div id="canvas-empty" class="canvas-empty" hidden>This scene is empty.<br>Add text, a symbol or an image from the toolbar.</div>
+        </div>
+      </div>
+      <div class="hint">Click to select · drag to move · drag the corner to resize · <kbd>Del</kbd> remove · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · arrow keys nudge</div>
+    </section>
+
+    <aside class="panel right">
+      <div class="tabs" role="tablist">
+        <button data-tab="element" class="active">Element</button>
+        <button data-tab="scene">Scene</button>
+        <button data-tab="project">Project</button>
+      </div>
+      <div id="inspector" class="inspector"></div>
+    </aside>
+  </main>
+
+  <!-- ================= Dialogs ================= -->
+  <dialog id="symbol-dialog" class="dialog wide">
+    <div class="dialog-head">
+      <h2>Choose a symbol</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <input id="symbol-search" class="search" placeholder="Search symbols: growth, money, team, idea…" autocomplete="off">
+    <div id="symbol-body" class="symbol-body"></div>
+  </dialog>
+
+  <dialog id="preview-dialog" class="dialog preview">
+    <div class="dialog-head">
+      <h2>Preview</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="preview-frame"><div id="preview-stage"></div></div>
+    <div class="controls">
+      <button id="pv-play" class="btn">Play</button>
+      <input id="pv-scrub" type="range" min="0" max="1000" value="0">
+      <span id="pv-time" class="time">0:00 / 0:00</span>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" class="dialog">
+    <div class="dialog-head">
+      <h2>Export video</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div id="export-warning" class="warning" hidden></div>
+    <div class="form-grid">
+      <label>Quality
+        <select id="ex-quality"><option>1080p</option><option>4K</option></select>
+      </label>
+      <label>Watermark <small>(optional, for client previews)</small>
+        <input id="ex-watermark" placeholder="e.g. PREVIEW">
+      </label>
+    </div>
+    <button id="ex-start" class="btn primary">Start export</button>
+    <div id="ex-progress" class="progress" hidden>
+      <div class="bar"><div id="ex-bar"></div></div>
+      <div id="ex-status" class="muted"></div>
+    </div>
+    <h3>Exported videos</h3>
+    <ul id="ex-list" class="export-list"></ul>
+  </dialog>
+
+  <dialog id="new-dialog" class="dialog">
+    <div class="dialog-head">
+      <h2>New project</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <label>Project name
+      <input id="np-title" placeholder="e.g. Acme product launch">
+    </label>
+    <label>Start from
+      <select id="np-from"></select>
+    </label>
+    <div class="dialog-actions">
+      <button class="btn" data-close>Cancel</button>
+      <button id="np-create" class="btn primary">Create project</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="file-input" hidden>
+
+  <script type="module" src="app/studio.js"></script>
 </body>
 </html>

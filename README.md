@@ -1,109 +1,125 @@
-# Whiteboard Animator
+# Whiteboard Studio
 
-Professional whiteboard explainer videos from a simple JSON script. A hand
-draws icons, writes headlines, sketches charts and arrows, and the camera pans
-across the board between scenes. Preview in the browser, then export a
-broadcast-ready **1080p or 4K MP4**, optionally with your voice-over.
+Make professional whiteboard explainer videos without writing code. A drawn
+hand sketches symbols, writes your headlines, draws charts and arrows, and the
+camera glides from board to board. Build the animation in a visual editor,
+then export a **1080p or 4K MP4** with your voice-over.
 
-Made for selling explainer videos to businesses: write a script per client,
-send a watermarked preview, then deliver the clean MP4.
+Made for selling explainer videos to businesses: one project per client, a
+watermarked preview for approval, then the clean final video.
 
-## Run it on GitHub (nothing to install)
+## Features
 
-**Make a video:** open the **Actions** tab, choose **Render videos**, click
-**Run workflow** (optionally pick one script, a watermark, or 4K). After a few
-minutes, open the finished run and download **videos** under *Artifacts*.
+- **Visual editor**: click, drag and resize everything on the board; edit text,
+  colours and timing in the side panel; undo/redo; autosave.
+- **A folder per project**: `projects/<name>/` holds the animation
+  (`project.json`), imported images and audio (`assets/`), and exported videos
+  (`exports/`).
+- **Image import**: logos, product shots and screenshots (PNG, JPG, WEBP, GIF,
+  SVG). Use the Image button or drag a file onto the board.
+- **45 business symbols with suggestions**: the symbol picker suggests symbols
+  that match the words in your scene ("grow your sales" suggests charts and a
+  shopping cart). Each selected symbol also shows related ones you can add with
+  one click.
+- **Word marks**: underline, circle or highlight any word after it's written.
+- **Charts, arrows, boxes, lines**, captions, brand colours, hand or marker style.
+- **Preview and export** from inside the app, with an optional watermark and voice-over track.
 
-**Play and edit in the browser:** on the repo's main page click
-**Code -> Codespaces -> Create codespace on main**. The first start takes a few
-minutes while it installs everything; the player then opens in a new tab
-(if not, open the **Ports** tab and click the globe next to port 8080). Edit a
-file in `scripts/`, save, and refresh the player tab. To make an MP4 there, run
-`npm run render:demo` in the Codespace terminal and download it from `out/`
-(right-click the file -> Download). Stop the Codespace when you're done
-(Code -> Codespaces -> ... -> Stop) to save your free monthly hours.
+## Start the Studio
 
-**Share a web link:** turn on **Settings -> Pages -> Source: GitHub Actions**,
-then re-run the **Publish player** workflow. The player is then live at
-`https://<your-user>.github.io/<repo>/` (free for public repositories).
+### On GitHub (nothing to install)
 
-## Quick start (on your own computer)
+1. On the repo page click **Code → Codespaces → Create codespace on main**.
+2. Wait a few minutes the first time while it installs everything. The Studio
+   opens in a new browser tab. If it doesn't, open the **Ports** tab and click
+   the globe next to port 8080.
+3. Projects you create are saved in the Codespace's `projects/` folder. To keep
+   them in GitHub, commit them from the **Source Control** panel (left sidebar),
+   or run `git add projects && git commit -m "My projects" && git push` in the
+   terminal.
+4. Stop the Codespace when you're done (**Code → Codespaces → … → Stop**) to save
+   your free monthly hours.
 
-Requirements: Node 18+, ffmpeg.
+### On your own computer
+
+Requirements: [Node.js 18+](https://nodejs.org), and [ffmpeg](https://ffmpeg.org)
+for video export (`winget install ffmpeg` on Windows, `brew install ffmpeg` on Mac).
 
 ```bash
+git clone https://github.com/PRINCEPT1024/WhiteBoard-Animation.git
+cd WhiteBoard-Animation
 npm install
 npx playwright install chromium
-```
-
-Preview in the browser (space = play/pause, arrows = skip):
-
-```bash
 npm start
 ```
 
-Then open http://localhost:8080/ and pick a script from the dropdown.
+Then open **http://localhost:8080**.
 
-Export the demo to `out/demo-sales-pitch.mp4`:
+## Using the editor
+
+| Area | What it does |
+| --- | --- |
+| **Toolbar** | Add text, a symbol, an image, arrows, boxes, underline/circle/highlight marks, bar charts and lines |
+| **Board** | Click to select, drag to move, drag the corner to resize. Centred items snap to the middle. |
+| **Scenes** (left) | Each scene is one board. Add, reorder, duplicate or delete them. |
+| **Drawing order** (left) | Items are drawn top to bottom; use ↑ ↓ to change the order. |
+| **Element tab** | Text, size, colours, word marks, draw time, pause before, "draw with previous" |
+| **Scene tab** | Caption, how the camera arrives, scene length (to match a voice-over), suggested symbols |
+| **Project tab** | Brand colours, font, hand or marker, captions, watermark, voice-over/music |
+| **Preview** | Plays the whole video from the current scene |
+| **Export video** | Renders an MP4 into `projects/<name>/exports/` with a download link |
+
+Shortcuts: <kbd>Del</kbd> remove · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate ·
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo ·
+arrow keys nudge (<kbd>Shift</kbd> for bigger steps).
+
+## Make videos with GitHub Actions
+
+Open the **Actions** tab → **Render videos** → **Run workflow**. Pick a project
+(or leave it empty for all), a watermark and 1080p/4K. When it finishes, download
+**videos** under *Artifacts*. It also runs by itself whenever a project changes
+on `main`.
+
+## Command line
 
 ```bash
-npm run render:demo
+node tools/render.mjs projects/my-video
+node tools/render.mjs projects/my-video --watermark "PREVIEW"
+node tools/render.mjs projects/my-video --audio voiceover.mp3 --scale 2
+node tools/render.mjs projects/my-video --stills 5,30,58
 ```
-
-## Making a video for a client
-
-1. Copy `scripts/template-product-explainer.json` to `scripts/<client>.json`.
-2. Set the client's brand colours in `theme`, edit the scenes, and add the file
-   to `scripts/index.json` so it shows up in the player.
-3. Send a watermarked preview:
-   ```bash
-   node tools/render.mjs scripts/acme.json --watermark "PREVIEW" -o out/acme-preview.mp4
-   ```
-4. Record the voice-over, then deliver the final video (4K, with audio):
-   ```bash
-   node tools/render.mjs scripts/acme.json --audio voiceover.mp3 --scale 2 -o out/acme-final.mp4
-   ```
-5. Thumbnails for the client's YouTube or landing page:
-   ```bash
-   node tools/render.mjs scripts/acme.json --stills 5,30,58
-   ```
-
-Tip: time each scene to the voice-over with a scene's `"duration"` (seconds),
-or stretch individual elements with `"dur"` and `"after"`.
-
-## Exporter options
 
 | Option | Meaning |
 | --- | --- |
-| `-o, --out <file>` | Output file (default `out/<script>.mp4`) |
-| `--audio <file>` | Voice-over or music to mix in (or set `"audio"` in the script) |
-| `--scale 2` | Render 3840x2160 (4K) instead of 1920x1080 |
+| `-o, --out <file>` | Output file (default `projects/<name>/exports/<name>.mp4`) |
+| `--audio <file>` | Voice-over or music (or set it in the Project tab) |
+| `--scale 2` | 3840x2160 (4K) instead of 1920x1080 |
 | `--fps <n>` | Frames per second (default 30) |
-| `--watermark <text>` | Stamp a watermark on every frame |
-| `--stills <t1,t2>` | Export PNG stills at these times instead of a video |
+| `--watermark <text>` | Watermark on every frame |
+| `--stills <t1,t2>` | PNG stills at these times instead of a video |
 | `--workers <n>` | Parallel browser pages (default: CPU count, max 6) |
-| `--crf <n>` | x264 quality, lower is better (default 18) |
+
+## Share a web link (optional)
+
+The **Publish player** workflow puts a read-only player for all projects on
+GitHub Pages: turn on **Settings → Pages → Source: GitHub Actions**, then re-run
+the workflow. Free accounts can only use Pages on public repositories.
 
 ## What's inside
 
 ```
-index.html               browser player
-src/engine.js            animation engine (timeline, camera, pen, elements)
-src/icons.js             29 business icons (lightbulb, chart, team, rocket...)
-src/hand.js              the drawing hand / marker artwork
-src/player.js            player controls; exposes window.WB for the exporter
-tools/render.mjs         MP4 / PNG exporter (Playwright + ffmpeg)
-tools/serve.mjs          local static server
-scripts/*.json           video scripts (demo + template)
-assets/fonts/            handwriting fonts (Kalam, Caveat, SIL OFL licence)
-docs/SCRIPT_REFERENCE.md every element and option
-.github/workflows/       renders all scripts to MP4 on every push
+index.html, app/          Whiteboard Studio (editor UI + server with the project API)
+player.html               stand-alone player (used by the exporter and GitHub Pages)
+src/engine.js             animation engine (timeline, camera, pen, elements)
+src/icons.js              45 symbols, keywords and suggestions
+src/hand.js               the drawing hand / marker artwork
+tools/render.mjs          MP4 / PNG exporter (Playwright + ffmpeg)
+projects/<name>/          one folder per animation
+docs/SCRIPT_REFERENCE.md  every setting in project.json
 ```
-
-The full script format is in [docs/SCRIPT_REFERENCE.md](docs/SCRIPT_REFERENCE.md).
 
 ## Licences
 
 The handwriting fonts are under the SIL Open Font License (see
-`assets/fonts/OFL-*.txt`), which allows commercial use in videos. All icons and
-the hand artwork are original to this project.
+`assets/fonts/OFL-*.txt`), which allows commercial use in videos. All symbols
+and the hand artwork are original to this project.

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Export a whiteboard script to MP4 (or to still images).
 //
-//   node tools/render.mjs scripts/demo-sales-pitch.json
-//   node tools/render.mjs scripts/demo-sales-pitch.json -o out/pitch.mp4 --audio voice.mp3
-//   node tools/render.mjs scripts/demo-sales-pitch.json --stills 3,12.5,40   (PNG thumbnails)
+//   node tools/render.mjs projects/demo-sales-pitch
+//   node tools/render.mjs projects/demo-sales-pitch -o out/pitch.mp4 --audio voice.mp3
+//   node tools/render.mjs projects/demo-sales-pitch --stills 3,12.5,40   (PNG thumbnails)
 //
 // Options:
-//   -o, --out <file>       output MP4 (default out/<script name>.mp4)
+//   -o, --out <file>       output MP4 (default projects/<name>/exports/<name>.mp4)
 //   --fps <n>              frames per second (default: script fps or 30)
 //   --audio <file>         voiceover / music track to mux in (default: script "audio")
 //   --workers <n>          parallel browser pages (default: CPU count, max 6)
@@ -62,20 +62,26 @@ function run(cmd, args, input) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const scriptFile = args._[0];
+  let scriptFile = args._[0];
+  if (scriptFile && fs.existsSync(scriptFile) && fs.statSync(scriptFile).isDirectory()) {
+    scriptFile = path.join(scriptFile, 'project.json');
+  }
   if (!scriptFile) {
-    console.error('Usage: node tools/render.mjs <script.json> [-o out.mp4] [--audio file] [--stills 1,2,3]');
+    console.error('Usage: node tools/render.mjs <project folder or project.json> [-o out.mp4] [--audio file] [--stills 1,2,3]');
     process.exit(1);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const absScript = path.resolve(scriptFile);
   const relScript = path.relative(root, absScript).split(path.sep).join('/');
   if (relScript.startsWith('..')) {
-    console.error('The script must live inside the project folder (e.g. scripts/).');
+    console.error('The project must live inside this folder (e.g. projects/<name>/).');
     process.exit(1);
   }
   const script = JSON.parse(fs.readFileSync(absScript, 'utf8'));
-  const name = path.basename(scriptFile, '.json');
+  // projects/<id>/project.json -> name "<id>", output in projects/<id>/exports/
+  const isProject = path.basename(absScript) === 'project.json';
+  const name = isProject ? path.basename(path.dirname(absScript)) : path.basename(scriptFile, '.json');
+  const defaultDir = isProject ? path.join(path.dirname(absScript), 'exports') : path.join(root, 'out');
   const scale = Number(args.scale || 1);
   const fps = Number(args.fps || script.fps || 30);
 
@@ -87,7 +93,7 @@ async function main() {
   const openPage = async () => {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
     page.on('pageerror', (e) => console.error('[page]', e.message));
-    let url = `http://127.0.0.1:${port}/index.html?render=1&script=${encodeURIComponent(relScript)}`;
+    let url = `http://127.0.0.1:${port}/player.html?render=1&script=${encodeURIComponent(relScript)}`;
     await page.goto(url);
     await page.waitForFunction(() => window.WB && (window.WB.ready || window.WB.error), null, { timeout: 30000 });
     const err = await page.evaluate(() => window.WB.error);
@@ -109,7 +115,7 @@ async function main() {
     // ---- stills
     if (args.stills) {
       const page = await openPage();
-      const dir = path.resolve(args.out || `out/${name}-stills`);
+      const dir = path.resolve(args.out || path.join(defaultDir, 'stills'));
       fs.mkdirSync(dir, { recursive: true });
       for (const t of String(args.stills).split(',').map(Number)) {
         await page.evaluate((tt) => window.WB.seek(tt), t);
@@ -150,11 +156,15 @@ async function main() {
     );
     process.stdout.write('\n');
 
-    const out = path.resolve(args.out || `out/${name}.mp4`);
+    const out = path.resolve(args.out || path.join(defaultDir, `${name}.mp4`));
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const audio = args.audio || script.audio;
+    // --audio is relative to where you run the command; "audio" in a project
+    // is relative to the project folder (e.g. "assets/voiceover.mp3").
+    const audio = args.audio
+      ? path.resolve(args.audio)
+      : script.audio ? path.resolve(path.dirname(absScript), script.audio) : null;
     const ff = ['-y', '-framerate', String(fps), '-i', path.join(tmp, 'f%06d.jpg')];
-    if (audio) ff.push('-i', path.resolve(audio));
+    if (audio) ff.push('-i', audio);
     ff.push('-c:v', 'libx264', '-preset', 'medium', '-crf', String(args.crf || 18), '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
     if (audio) ff.push('-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest');
     ff.push(out);

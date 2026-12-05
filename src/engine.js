@@ -42,6 +42,9 @@ const GAP = 0.3; // default pause between sequential elements
 const HOLD = 2.0; // default pause at the end of a scene
 const FILL_FADE = 0.5;
 
+// Ids must be unique across every board on the page (thumbnails, editor, preview).
+let INSTANCE = 0;
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -64,6 +67,7 @@ export class Whiteboard {
     this.scenes = [];
     this.duration = 0;
     this._uid = 0;
+    this._prefix = `wb${++INSTANCE}c`;
   }
 
   color(c, fallback) {
@@ -112,6 +116,7 @@ export class Whiteboard {
 
     this._layout();
     this._buildHandPath();
+    await Promise.all(this._imageLoads || []);
     this.seek(0);
     return this;
   }
@@ -180,10 +185,15 @@ export class Whiteboard {
         this.items.push(item);
         return item;
       };
-      for (const raw of s.elements || []) {
+      (s.elements || []).forEach((raw, index) => {
         const item = place(raw);
-        if (item?.wordBox) for (const extra of this._textMarks(raw, item)) place(extra);
-      }
+        if (!item) return;
+        item.index = index;
+        if (item.wordBox) for (const extra of this._textMarks(raw, item)) {
+          const mark = place(extra);
+          if (mark) { mark.parentIndex = index; mark.isMark = true; }
+        }
+      });
       const total = s.duration !== undefined ? scene.contentStart + s.duration : lastEnd + (s.hold ?? HOLD);
       scene.end = Math.max(total, lastEnd);
       t = scene.end;
@@ -194,6 +204,19 @@ export class Whiteboard {
 
   _makeItem(e, scene) {
     const g = el('g', {}, scene.group);
+    let item;
+    try {
+      item = this._makeTyped(e, g);
+    } catch (err) {
+      console.warn('Could not draw element', e, err);
+      g.remove();
+      return null;
+    }
+    if (item) { item.g = g; item.raw = e; }
+    return item;
+  }
+
+  _makeTyped(e, g) {
     const type = e.type || (e.text !== undefined ? 'text' : e.icon ? 'icon' : null);
     switch (type) {
       case 'text': return this._textItem(e, g);
@@ -442,10 +465,17 @@ export class Whiteboard {
     const { x, y } = e;
     const w = e.w || 400;
     const h = e.h || 300;
-    const id = `wbclip${this._uid++}`;
+    const id = `${this._prefix}${this._uid++}`;
     const clip = el('clipPath', { id }, this.defs);
     const rect = el('rect', { x, y: y - 5, width: 0, height: h + 10 }, clip);
-    el('image', { href: e.src, x, y, width: w, height: h, 'clip-path': `url(#${id})`, preserveAspectRatio: 'xMidYMid meet' }, g);
+    const href = new URL(e.src || '', this.opts.baseUrl || document.baseURI).href;
+    // preload so exported frames never catch a half-loaded image
+    (this._imageLoads ||= []).push(new Promise((res) => {
+      const im = new Image();
+      im.onload = im.onerror = () => res();
+      im.src = href;
+    }));
+    el('image', { href, x, y, width: w, height: h, 'clip-path': `url(#${id})`, preserveAspectRatio: 'xMidYMid meet' }, g);
     const { ox, oy } = this._sceneOrigin(g);
     const passes = Math.max(2, Math.round(h / 90));
     return {
@@ -470,7 +500,7 @@ export class Whiteboard {
     const parts = [];
     let chars = 0;
     lines.forEach((line, i) => {
-      const id = `wbclip${this._uid++}`;
+      const id = `${this._prefix}${this._uid++}`;
       const clip = el('clipPath', { id }, this.defs);
       const t = el('text', {
         x, y: y + size * 0.82 + i * lh,
@@ -661,3 +691,20 @@ function easeDraw(p) {
 }
 
 export { ICONS };
+
+// Subtle paper grain for the board background (CSS background-image value).
+export function paperGrain() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(160, 160);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 120 + rnd() * 135;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 10;
+  }
+  ctx.putImageData(img, 0, 0);
+  return `url(${c.toDataURL()})`;
+}

@@ -1,7 +1,11 @@
-# Script reference
+# Project file reference
 
-A script is a JSON file with global settings and a list of scenes. Each scene
-is one "board" (1920 x 1080 units); the camera travels from board to board.
+Everything you do in the Studio editor is saved to `projects/<name>/project.json`.
+You never have to touch this file, but it's plain JSON, so you can also edit it
+by hand (or on GitHub). This page lists every setting.
+
+A project has global settings and a list of scenes. Each scene is one "board"
+(1920 x 1080 units); the camera travels from board to board.
 
 ```json
 {
@@ -9,7 +13,7 @@ is one "board" (1920 x 1080 units); the camera travels from board to board.
   "fps": 30,
   "captions": true,
   "watermark": "Preview",
-  "audio": "assets/audio/voiceover.mp3",
+  "audio": "assets/voiceover.mp3",
   "theme": { "ink": "#1d2433", "accent": "#2563eb", "accent2": "#f59e0b", "font": "Kalam", "hand": "hand" },
   "scenes": [ { "caption": "...", "elements": [ ... ] } ]
 }
@@ -22,7 +26,7 @@ is one "board" (1920 x 1080 units); the camera travels from board to board.
 | `fps` | 30 | Export frame rate |
 | `captions` | true | Show each scene's `caption` as a subtitle (`false` hides them) |
 | `watermark` | none | Text in the top-right corner of every frame |
-| `audio` | none | Audio file mixed in by the exporter |
+| `audio` | none | Audio file in the project's `assets/` folder, mixed in by the exporter |
 | `outro` | 0.5 | Seconds of stillness at the very end |
 
 ### `theme`
@@ -90,11 +94,17 @@ text, or `true` for the whole first line, or an object with `word`, `color`, `do
 `x`, `y` is the centre. Options: `size` (220), `color` (line colour), `fill`
 (replace all fill colours), `colors` (map, e.g. `{"accent": "#e11d48"}`), `noFill`, `strokeWidth`.
 
-Available icons: `lightbulb`, `chart-up`, `person`, `team`, `gear`, `target`,
-`rocket`, `clock`, `money`, `laptop`, `check`, `cross`, `megaphone`,
-`calendar`, `document`, `magnifier`, `cloud`, `shield`, `trophy`, `chat`,
-`cart`, `phone`, `globe`, `building`, `question`, `star`, `heart`,
-`arrow-right`, `puzzle`.
+Available symbols (45): `person`, `team`, `chat`, `heart`, `thumbs-up`,
+`graduation`, `chart-up`, `pie-chart`, `building`, `briefcase`, `trophy`,
+`target`, `rocket`, `flag`, `lightbulb`, `puzzle`, `magnifier`, `question`,
+`gear`, `key`, `money`, `cart`, `percent`, `truck`, `house`, `laptop`, `phone`,
+`cloud`, `globe`, `robot`, `lock`, `shield`, `clock`, `hourglass`, `calendar`,
+`document`, `bell`, `envelope`, `pin`, `check`, `cross`, `warning`, `star`,
+`megaphone`, `arrow-right`.
+
+To add your own symbol, add an entry to `ICONS` in `src/icons.js` (paths in a
+100 x 100 box) and a line of matching words to `KEYWORDS` so the editor can
+suggest it.
 
 You can also pass a custom icon inline: `"icon": { "strokes": ["M10,10 L90,90"], "fills": [] }` (paths in a 100 x 100 box).
 
@@ -133,6 +143,8 @@ Any SVG path drawn by the pen: `d` (string or list), `x`, `y`, `scale`, `fill`.
 
 ### `image`
 ```json
-{ "type": "image", "src": "assets/images/client-logo.png", "x": 760, "y": 300, "w": 400, "h": 200 }
+{ "type": "image", "src": "assets/client-logo.png", "x": 760, "y": 300, "w": 400, "h": 200 }
 ```
-Revealed with a sweeping pen; ideal for client logos and screenshots. Put files under `assets/`.
+Revealed with a sweeping pen; ideal for client logos and screenshots. `src` is
+relative to the project folder; the editor's Image button copies files into
+`projects/<name>/assets/` for you. `x`, `y` is the top-left corner.

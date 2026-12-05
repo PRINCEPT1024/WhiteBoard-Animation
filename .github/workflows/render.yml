@@ -8,11 +8,11 @@ name: Render videos
 on:
   push:
     branches: [main]
-    paths: ['scripts/**', 'src/**', 'assets/**', 'tools/**']
+    paths: ['projects/**', 'src/**', 'assets/**', 'tools/**']
   workflow_dispatch:
     inputs:
-      script:
-        description: 'Script to render (e.g. scripts/demo-sales-pitch.json). Leave empty for all scripts.'
+      project:
+        description: 'Project folder name to render (e.g. demo-sales-pitch). Leave empty for all projects.'
         required: false
         default: ''
       watermark:
@@ -41,22 +41,24 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Render
         env:
-          SCRIPT: ${{ inputs.script }}
+          PROJECT: ${{ inputs.project }}
           WATERMARK: ${{ inputs.watermark }}
           QUALITY: ${{ inputs.quality }}
         run: |
           args=()
           [ -n "$WATERMARK" ] && args+=(--watermark "$WATERMARK")
           [ "$QUALITY" = "4K" ] && args+=(--scale 2)
-          if [ -n "$SCRIPT" ]; then
-            files=("$SCRIPT")
+          if [ -n "$PROJECT" ]; then
+            dirs=("projects/$PROJECT")
           else
-            files=(scripts/*.json)
+            dirs=(projects/*/)
           fi
-          for f in "${files[@]}"; do
-            [ "$(basename "$f")" = "index.json" ] && continue
-            node tools/render.mjs "$f" "${args[@]}"
-            node tools/render.mjs "$f" --stills 3 -o out/thumbnails
+          for d in "${dirs[@]}"; do
+            d="${d%/}"
+            [ -f "$d/project.json" ] || { echo "No project at $d"; continue; }
+            name="$(basename "$d")"
+            node tools/render.mjs "$d" "${args[@]}" -o "out/$name.mp4"
+            node tools/render.mjs "$d" --stills 3 -o out/thumbnails
           done
       - uses: actions/upload-artifact@v4
         with:

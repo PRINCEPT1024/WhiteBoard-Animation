@@ -1,4 +1,6 @@
-# Publishes the browser player as a website with GitHub Pages.
+# Publishes the read-only player (every project, with a dropdown) as a
+# website with GitHub Pages. The Studio editor needs its server, so it runs
+# locally or in a Codespace, not on Pages.
 # Turn it on once: Settings -> Pages -> Source: "GitHub Actions", then re-run
 # this workflow. Until then it skips itself with a note instead of failing.
 # (Free GitHub accounts can only use Pages on public repositories.)
@@ -43,7 +45,11 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         run: |
           mkdir _site
-          cp -r index.html src assets scripts _site/
+          cp -r src assets projects _site/
+          cp player.html _site/index.html
+          cp player.html _site/player.html
+          rm -rf _site/projects/*/exports
+          node --input-type=module -e "import { listProjects } from './tools/serve.mjs'; import fs from 'node:fs'; fs.writeFileSync('_site/projects/index.json', JSON.stringify(listProjects()));"
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.enabled == 'true'
       - uses: actions/upload-pages-artifact@v3
