@@ -23,6 +23,10 @@ file in `scripts/`, save, and refresh the player tab. To make an MP4 there, run
 (right-click the file -> Download). Stop the Codespace when you're done
 (Code -> Codespaces -> ... -> Stop) to save your free monthly hours.
 
+**Share a web link:** turn on **Settings -> Pages -> Source: GitHub Actions**,
+then re-run the **Publish player** workflow. The player is then live at
+`https://<your-user>.github.io/<repo>/` (free for public repositories).
+
 ## Quick start (on your own computer)
 
 Requirements: Node 18+, ffmpeg.
