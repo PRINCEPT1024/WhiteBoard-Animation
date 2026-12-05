@@ -1,0 +1,88 @@
+{
+  "title": "My explainer videos",
+  "fps": 30,
+  "captions": true,
+  "theme": {
+    "ink": "#1d2433",
+    "accent": "#2563eb",
+    "accent2": "#f59e0b",
+    "font": "Kalam",
+    "hand": "hand"
+  },
+  "scenes": [
+    {
+      "caption": "",
+      "elements": [
+        {
+          "type": "icon",
+          "icon": "team",
+          "x": 934,
+          "y": 332,
+          "size": 240
+        },
+        {
+          "type": "text",
+          "text": "My explainer videos",
+          "x": 960,
+          "y": 540,
+          "size": 120,
+          "bold": true
+        },
+        {
+          "type": "arrow",
+          "from": [
+            668,
+            865
+          ],
+          "to": [
+            1068,
+            865
+          ],
+          "bend": -0.15
+        }
+      ]
+    },
+    {
+      "transition": "zoom",
+      "caption": "",
+      "elements": [
+        {
+          "type": "icon",
+          "icon": "target",
+          "x": 1388,
+          "y": 420,
+          "size": 240
+        },
+        {
+          "type": "barchart",
+          "x": 232,
+          "y": 339,
+          "w": 800,
+          "h": 480,
+          "values": [
+            3,
+            5,
+            8
+          ],
+          "labels": [
+            "2024",
+            "2025",
+            "2026"
+          ],
+          "trend": true,
+          "trendColor": "accent2"
+        },
+        {
+          "type": "text",
+          "text": "Your text here",
+          "x": 1521,
+          "y": 689,
+          "size": 90
+        }
+      ],
+      "background": "#c1cbe1"
+    }
+  ],
+  "audio": "assets/sample-test-audio-shinchan.mp3",
+  "audioDuration": 48.58
+}
