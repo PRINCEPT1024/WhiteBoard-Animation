@@ -1,5 +1,8 @@
-# Renders every script in scripts/ to MP4 on each push and attaches the
-# videos to the workflow run (Actions tab -> run -> Artifacts).
+# Makes MP4 videos on GitHub's servers.
+#
+# Run it by hand: Actions tab -> "Render videos" -> "Run workflow".
+# It also runs by itself whenever scripts or engine code change on main.
+# The finished videos are attached to the run (scroll to "Artifacts").
 name: Render videos
 
 on:
@@ -7,28 +10,58 @@ on:
     branches: [main]
     paths: ['scripts/**', 'src/**', 'assets/**', 'tools/**']
   workflow_dispatch:
+    inputs:
+      script:
+        description: 'Script to render (e.g. scripts/demo-sales-pitch.json). Leave empty for all scripts.'
+        required: false
+        default: ''
+      watermark:
+        description: 'Watermark text, e.g. PREVIEW (leave empty for none)'
+        required: false
+        default: ''
+      quality:
+        description: 'Resolution'
+        type: choice
+        options: ['1080p', '4K']
+        default: '1080p'
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install ffmpeg, Playwright and Chromium
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           npm install
           npx playwright install --with-deps chromium
       - name: Render
+        env:
+          SCRIPT: ${{ inputs.script }}
+          WATERMARK: ${{ inputs.watermark }}
+          QUALITY: ${{ inputs.quality }}
         run: |
-          for f in scripts/*.json; do
+          args=()
+          [ -n "$WATERMARK" ] && args+=(--watermark "$WATERMARK")
+          [ "$QUALITY" = "4K" ] && args+=(--scale 2)
+          if [ -n "$SCRIPT" ]; then
+            files=("$SCRIPT")
+          else
+            files=(scripts/*.json)
+          fi
+          for f in "${files[@]}"; do
             [ "$(basename "$f")" = "index.json" ] && continue
-            node tools/render.mjs "$f"
+            node tools/render.mjs "$f" "${args[@]}"
+            node tools/render.mjs "$f" --stills 3 -o out/thumbnails
           done
       - uses: actions/upload-artifact@v4
         with:
           name: videos
-          path: out/*.mp4
+          path: |
+            out/*.mp4
+            out/thumbnails/*.png
+          retention-days: 30

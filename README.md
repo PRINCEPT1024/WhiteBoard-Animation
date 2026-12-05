@@ -8,7 +8,22 @@ broadcast-ready **1080p or 4K MP4**, optionally with your voice-over.
 Made for selling explainer videos to businesses: write a script per client,
 send a watermarked preview, then deliver the clean MP4.
 
-## Quick start
+## Run it on GitHub (nothing to install)
+
+**Make a video:** open the **Actions** tab, choose **Render videos**, click
+**Run workflow** (optionally pick one script, a watermark, or 4K). After a few
+minutes, open the finished run and download **videos** under *Artifacts*.
+
+**Play and edit in the browser:** on the repo's main page click
+**Code -> Codespaces -> Create codespace on main**. The first start takes a few
+minutes while it installs everything; the player then opens in a new tab
+(if not, open the **Ports** tab and click the globe next to port 8080). Edit a
+file in `scripts/`, save, and refresh the player tab. To make an MP4 there, run
+`npm run render:demo` in the Codespace terminal and download it from `out/`
+(right-click the file -> Download). Stop the Codespace when you're done
+(Code -> Codespaces -> ... -> Stop) to save your free monthly hours.
+
+## Quick start (on your own computer)
 
 Requirements: Node 18+, ffmpeg.
 
