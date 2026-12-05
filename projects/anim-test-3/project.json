@@ -1,0 +1,48 @@
+{
+  "title": "Anim Test",
+  "fps": 30,
+  "captions": true,
+  "theme": {
+    "ink": "#1d2433",
+    "accent": "#2563eb",
+    "accent2": "#f59e0b",
+    "font": "Kalam",
+    "hand": "hand"
+  },
+  "scenes": [
+    {
+      "caption": "",
+      "elements": [
+        {
+          "type": "icon",
+          "icon": "lightbulb",
+          "x": 960,
+          "y": 330,
+          "size": 280
+        },
+        {
+          "type": "text",
+          "text": "Anim Test",
+          "x": 960,
+          "y": 540,
+          "size": 120,
+          "bold": true
+        },
+        {
+          "type": "icon",
+          "icon": "rocket",
+          "x": 960,
+          "y": 540,
+          "size": 240
+        },
+        {
+          "type": "text",
+          "text": "Your text here",
+          "x": 960,
+          "y": 460,
+          "size": 90
+        }
+      ]
+    }
+  ]
+}

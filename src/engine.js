@@ -91,7 +91,7 @@ export class Whiteboard {
     this.svg = svg;
     const defs = el('defs', {}, svg);
     defs.innerHTML = `
-      <filter id="wb-hand-shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <filter id="${this._prefix}shadow" x="-50%" y="-50%" width="200%" height="200%">
         <feDropShadow dx="14" dy="18" stdDeviation="10" flood-color="#000" flood-opacity="0.22"/>
       </filter>`;
     this.defs = defs;
@@ -99,7 +99,7 @@ export class Whiteboard {
     this.camera = el('g', { class: 'wb-camera' }, svg);
     this.world = el('g', {}, this.camera);
     this.handLayer = el('g', { class: 'wb-hand' }, svg);
-    this.handLayer.innerHTML = handMarkup(this.theme.hand, this.theme.accent);
+    this.handLayer.innerHTML = handMarkup(this.theme.hand, this.theme.accent, `${this._prefix}shadow`);
 
     this.overlay = document.createElement('div');
     this.overlay.className = 'wb-overlay';
@@ -170,6 +170,15 @@ export class Whiteboard {
       const place = (raw) => {
         const item = this._makeItem(raw, scene);
         if (!item) return null;
+        if (raw.instant) {
+          // Already on the board when the scene starts (used by the editor to
+          // replay one element while the rest stay visible).
+          item.start = item.end = scene.contentStart - 10;
+          item.scene = scene;
+          item.hand = false;
+          this.items.push(item);
+          return item;
+        }
         const dur = raw.dur ?? item.autoDur ?? 1;
         let start;
         if (raw.at !== undefined) start = scene.contentStart + raw.at;
@@ -190,6 +199,7 @@ export class Whiteboard {
         if (!item) return;
         item.index = index;
         if (item.wordBox) for (const extra of this._textMarks(raw, item)) {
+          if (raw.instant) extra.instant = true;
           const mark = place(extra);
           if (mark) { mark.parentIndex = index; mark.isMark = true; }
         }

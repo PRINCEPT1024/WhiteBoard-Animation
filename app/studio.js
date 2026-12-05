@@ -459,6 +459,7 @@ function sceneScript(withHand = false) {
 }
 
 async function buildCanvas() {
+  if (playing) return; // the board is busy animating; it rebuilds when that ends
   const token = ++buildToken;
   const stage = $('#stage');
   stage.style.setProperty('--wb-grain', GRAIN);
@@ -572,36 +573,72 @@ function startDrag(ev, box, hit) {
   window.addEventListener('pointerup', onUp);
 }
 
-// ---------- play scene inline
+// ---------- animate on the board (whole scene, or one new element)
+let playing = false;
 let playRaf = null;
-let playWb = null;
-async function playScene() {
-  if (playRaf) { stopPlayback(); return; }
-  const canvas = $('#canvas');
-  canvas.classList.add('playing');
-  $('#play-scene').textContent = '■ Stop';
-  const stage = $('#stage');
+let playId = 0;
+
+async function playOnBoard(script, { label = '■ Stop' } = {}) {
+  stopPlayback(false);
+  const id = ++playId;
+  playing = true;
+  $('#canvas').classList.add('playing');
+  $('#play-scene').textContent = label;
   buildToken++;
-  playWb = await new Whiteboard(stage, sceneScript(true), { baseUrl: baseUrl() }).build();
+  let wb;
+  try {
+    wb = await new Whiteboard($('#stage'), script, { baseUrl: baseUrl() }).build();
+  } catch (err) {
+    console.error(err);
+    stopPlayback();
+    return;
+  }
+  if (id !== playId) return; // stopped or replaced while loading
+  $('#canvas-empty').hidden = true;
   const t0 = performance.now();
   const tick = (now) => {
+    if (id !== playId) return;
     const t = (now - t0) / 1000;
-    playWb.seek(t);
-    if (t >= playWb.duration) { stopPlayback(); return; }
+    wb.seek(t);
+    if (t >= wb.duration) { stopPlayback(); return; }
     playRaf = requestAnimationFrame(tick);
   };
   playRaf = requestAnimationFrame(tick);
 }
-function stopPlayback() {
-  if (!playRaf && !playWb) return;
+
+function stopPlayback(rebuild = true) {
+  if (!playing) return;
+  playId++;
   cancelAnimationFrame(playRaf);
   playRaf = null;
-  playWb = null;
+  playing = false;
   $('#canvas').classList.remove('playing');
   $('#play-scene').textContent = '▶ Play scene';
-  if (S.id) renderCanvas();
+  if (rebuild && S.id) renderCanvas();
 }
+
+const playScene = () => (playing ? stopPlayback() : playOnBoard(sceneScript(true)));
 $('#play-scene').onclick = playScene;
+
+// Draw one element with the hand while everything else is already on the board.
+const drawNewItems = () => localStorage.getItem('wb-draw-new') !== 'off';
+function animateElement(index) {
+  if (!drawNewItems() || !S.id) return;
+  const base = sceneScript(true);
+  const els = elements().map((e, i) => {
+    if (i !== index) return { ...e, instant: true };
+    const { at, after, delay, with: _w, ...rest } = e;
+    return { ...rest, at: 0.6, hand: e.hand };
+  });
+  base.scenes = [{ ...base.scenes[0], intro: 0, hold: 0.5, elements: els }];
+  playOnBoard(base, { label: '■ Skip' });
+}
+// Clicking the board while it animates skips to the editable view.
+$('#canvas').addEventListener('pointerdown', () => playing && stopPlayback(), true);
+
+const drawToggle = $('#draw-new');
+drawToggle.checked = drawNewItems();
+drawToggle.onchange = () => localStorage.setItem('wb-draw-new', drawToggle.checked ? 'on' : 'off');
 
 // ------------------------------------------------------------------ adding
 function addElement(e) {
@@ -612,6 +649,7 @@ function addElement(e) {
     S.selected = at;
     S.tab = 'element';
   });
+  animateElement(S.selected);
 }
 
 const ADDERS = {
@@ -881,7 +919,7 @@ function elementInspector(e) {
       const name = typeof e.icon === 'string' ? e.icon : null;
       out.push(field('Symbol', h('div', { class: 'symbol-field' },
         h('div', { class: 'preview', html: iconSVG(e.icon, theme()) }),
-        h('button', { class: 'btn small', onclick: () => openSymbolPicker((n) => change(() => (e.icon = n))) }, name ? `${name} · Change…` : 'Change…'))));
+        h('button', { class: 'btn small', onclick: () => openSymbolPicker((n) => { change(() => (e.icon = n)); animateElement(S.selected); }) }, name ? `${name} · Change…` : 'Change…'))));
       const rel = relatedSymbols(e);
       if (rel.length) {
         out.push(field('Related symbols', h('div', { class: 'related' }, rel.map((n) =>

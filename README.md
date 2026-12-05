@@ -66,6 +66,7 @@ Then open **http://localhost:8080**.
 | --- | --- |
 | **Toolbar** | Add text, a symbol, an image, arrows, boxes, underline/circle/highlight marks, bar charts and lines |
 | **Board** | Click to select, drag to move, drag the corner to resize. Centred items snap to the middle. |
+| **Draw new items** | When ticked (toolbar), the hand draws each item as you add it. Click the board to skip. |
 | **Scenes** (left) | Each scene is one board. Add, reorder, duplicate or delete them. |
 | **Drawing order** (left) | Items are drawn top to bottom; use ↑ ↓ to change the order. |
 | **Element tab** | Text, size, colours, word marks, draw time, pause before, "draw with previous" |

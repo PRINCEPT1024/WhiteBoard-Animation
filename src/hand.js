@@ -3,7 +3,7 @@
 // pointing "down" the +y axis and then rotated so the arm enters from the
 // lower right of the frame, as in a classic whiteboard video.
 
-export function handMarkup(style, accent) {
+export function handMarkup(style, accent, shadowId = "wb-hand-shadow") {
   if (style === 'none') return '';
 
   const marker = `
@@ -15,7 +15,7 @@ export function handMarkup(style, accent) {
     <rect x="-6" y="40" width="5" height="180" rx="2.5" fill="#ffffff" opacity="0.9"/>`;
 
   if (style === 'marker') {
-    return `<g transform="rotate(-32)" filter="url(#wb-hand-shadow)">${marker}</g>`;
+    return `<g transform="rotate(-32)" filter="url(#${shadowId})">${marker}</g>`;
   }
 
   const skin = '#f2c9a8';
@@ -23,7 +23,7 @@ export function handMarkup(style, accent) {
   const shade = '#e2ad8c';
   const light = '#f8dcc6';
   return `
-  <g transform="rotate(-30) scale(1.15)" filter="url(#wb-hand-shadow)">
+  <g transform="rotate(-30) scale(1.15)" filter="url(#${shadowId})">
     <!-- sleeve -->
     <path d="M-40,378 L206,346 L320,1300 L-70,1300 Z" fill="#2f3b4c"/>
     <path d="M-38,378 L204,346 L210,384 L-34,418 Z" fill="#f4f6f8" stroke="#c7ced6" stroke-width="2"/>
