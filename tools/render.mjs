@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
@@ -66,7 +67,7 @@ async function main() {
     console.error('Usage: node tools/render.mjs <script.json> [-o out.mp4] [--audio file] [--stills 1,2,3]');
     process.exit(1);
   }
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const absScript = path.resolve(scriptFile);
   const relScript = path.relative(root, absScript).split(path.sep).join('/');
   if (relScript.startsWith('..')) {
