@@ -1,5 +1,7 @@
 # Whiteboard Studio
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/PRINCEPT1024/WhiteBoard-Animation?quickstart=1)
+
 Make professional whiteboard explainer videos without writing code. A drawn
 hand sketches symbols, writes your headlines, draws charts and arrows, and the
 camera glides from board to board. Build the animation in a visual editor,
@@ -32,7 +34,7 @@ watermarked preview for approval, then the clean final video.
 
 ### On GitHub (nothing to install)
 
-1. On the repo page click **Code → Codespaces → Create codespace on main**.
+1. Click the **Open in GitHub Codespaces** button at the top of this page (or on the repo page click the green **<> Code** button → **Codespaces** tab → **Create codespace on main**).
 2. Wait a few minutes the first time while it installs everything. The Studio
    opens in a new browser tab. If it doesn't, open the **Ports** tab and click
    the globe next to port 8080.
