@@ -70,7 +70,7 @@ or stretch individual elements with `"dur"` and `"after"`.
 ```
 index.html               browser player
 src/engine.js            animation engine (timeline, camera, pen, elements)
-src/icons.js             30 business icons (lightbulb, chart, team, rocket...)
+src/icons.js             29 business icons (lightbulb, chart, team, rocket...)
 src/hand.js              the drawing hand / marker artwork
 src/player.js            player controls; exposes window.WB for the exporter
 tools/render.mjs         MP4 / PNG exporter (Playwright + ffmpeg)

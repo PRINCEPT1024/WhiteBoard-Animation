@@ -94,7 +94,7 @@ Available icons: `lightbulb`, `chart-up`, `person`, `team`, `gear`, `target`,
 `rocket`, `clock`, `money`, `laptop`, `check`, `cross`, `megaphone`,
 `calendar`, `document`, `magnifier`, `cloud`, `shield`, `trophy`, `chat`,
 `cart`, `phone`, `globe`, `building`, `question`, `star`, `heart`,
-`handshake`, `arrow-right`, `puzzle`.
+`arrow-right`, `puzzle`.
 
 You can also pass a custom icon inline: `"icon": { "strokes": ["M10,10 L90,90"], "fills": [] }` (paths in a 100 x 100 box).
 
